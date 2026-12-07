@@ -19,8 +19,9 @@ export const PROTOCOL = 1
  * Partner control's own version, said in the hello as `pc`. Each side speaks
  * the lower of the two; 0 (an app from before partner control, whose hello
  * has no `pc`) means no control in that room, while the rest works as before.
+ * 2 adds the 'stopped' refusal.
  */
-export const CONTROL_VERSION = 1
+export const CONTROL_VERSION = 2
 
 export type Role = 'host' | 'guest'
 
@@ -96,9 +97,10 @@ export type NoWhy
     | 'panic' // panic is on
     | 'script' // a script drives the device: the generator waits
     | 'owner' // the owner took the strokes back by hand
+    | 'stopped' // the owner stopped the motion: strokes wait for their Start (control version 2; older peers get 'owner')
     | 'missing' // nothing to play
     | 'host' // the owner isn't hosting: the host picks what plays
-const NO_WHYS: readonly string[] = ['rate', 'power', 'panic', 'script', 'owner', 'missing', 'host']
+const NO_WHYS: readonly string[] = ['rate', 'power', 'panic', 'script', 'owner', 'stopped', 'missing', 'host']
 
 export interface VideoRef {
   /** library.fingerprint() of the file, or null if it isn't in the host's library. */

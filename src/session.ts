@@ -77,6 +77,7 @@ export const NO_TEXT: Record<NoWhy, string> = {
   panic: 'Panic is on at their end.',
   script: 'A script is playing at their end: strokes wait until it stops.',
   owner: 'They took the strokes back by hand.',
+  stopped: 'They stopped the motion: strokes wait until they press Start.',
   missing: 'That video isn\'t there any more.',
   host: 'Only the host picks what plays.',
 }
@@ -150,6 +151,8 @@ export class Together {
   private knob: KnobWatch | null = null
   private knobOff: (() => void) | null = null
   private strokes: MotionControl | null = null
+  /** The owner took the strokes back by hand while I held them: refused until this grant ends. */
+  private strokesTaken = false
   private libIds: string[] = []
   private liveSig = ''
   private liveAt = 0
@@ -620,6 +623,7 @@ export class Together {
     const panicked = this.ctx.safety.panicked()
     if (panicked !== this.view.panicked)
       this.changed({ panicked })
+    this.watchStrokes()
     if (this.view.role === 'host')
       this.hostTick(t)
     else
@@ -1126,6 +1130,7 @@ export class Together {
     }
     catch {}
     this.strokes = null
+    this.strokesTaken = false
     this.libIds = []
     const intensity = this.ctx.session.intensity
     const to = this.knob?.restoreTo(intensity.get(), why) ?? null
@@ -1214,13 +1219,35 @@ export class Together {
     }, 400)
   }
 
+  /**
+   * Notice, soon after, that the stroke control I held has ended, and why.
+   * The generator not stroking means a Stop (the button, a mood stopped, a
+   * cool-down…; from playhound 2.4.3 a Stop ends a plugin's control) or
+   * panic: the next stroke command asks again, and gets it once the owner
+   * starts again. Still stroking means the owner picked another source by
+   * hand: theirs until this grant ends.
+   */
+  private watchStrokes() {
+    if (!this.strokes || this.strokes.active)
+      return
+    this.strokes = null
+    let stroking = false
+    try {
+      stroking = this.ctx.motion.readout().phase !== null
+    }
+    catch {}
+    if (stroking)
+      this.strokesTaken = true
+  }
+
   private refuse(id: string, why: NoWhy) {
     // One of each a second at most: a flood of commands isn't answered with a flood.
     const t = now()
     if (t - (this.noAt.get(why) ?? -1e9) < 1000)
       return
     this.noAt.set(why, t)
-    this.send({ t: 'pcNo', id, why })
+    // A partner from before 'stopped' would drop it: the nearest they know.
+    this.send({ t: 'pcNo', id, why: why === 'stopped' && this.view.pc < 2 ? 'owner' : why })
   }
 
   private onCmd(id: string, c: Cmd) {
@@ -1270,14 +1297,16 @@ export class Together {
       case 'stroke': {
         // A script driving the stroke doesn't refuse it: the generator takes
         // what's set and runs when the script stops; the remote says it waits.
-        if (this.strokes && !this.strokes.active) {
-          // The owner picked another motion source by hand: theirs now.
+        this.watchStrokes()
+        if (this.strokesTaken) {
           this.refuse(id, 'owner')
           break
         }
         this.strokes ??= this.ctx.motion.take()
         if (!this.strokes) {
-          this.refuse(id, 'panic')
+          // Panic, or a Stop: playhound 2.4.3 holds plugins until the owner
+          // starts again, and take() says when that came.
+          this.refuse(id, this.ctx.safety.panicked() ? 'panic' : 'stopped')
           break
         }
         if (c.spm <= 0)

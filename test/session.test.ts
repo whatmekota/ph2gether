@@ -33,6 +33,10 @@ function fakeApp(core: 'new' | 'old' = 'new') {
     /** Make restore() answer this instead (to stand for core's own idea of "before"). */
     restoreSays: undefined as undefined | number | null,
     nextSays: false,
+    /** Like playhound 2.4.3 after a Stop: take() says null until the owner starts again. */
+    held: false,
+    /** The generator's stroke phase as readout() says it; null while it isn't stroking. */
+    phase: null as null | number,
   }
   const setLevel = (v: number) => {
     app.level = v
@@ -103,7 +107,7 @@ function fakeApp(core: 'new' | 'old' = 'new') {
     },
     motion: {
       take: () => {
-        if (app.panicked)
+        if (app.panicked || app.held)
           return null
         calls.push('take')
         const m = { active: true, spm: 0, depth: 0 }
@@ -132,7 +136,7 @@ function fakeApp(core: 'new' | 'old' = 'new') {
         pos: 0,
         maxSpm: 150,
         device: false,
-        phase: null,
+        phase: app.phase,
         nextStrokeInMs: null,
         ...(core === 'new' ? { scriptDriving: app.playing && app.hasScript } : {}),
       }),
@@ -385,6 +389,56 @@ test('strokes wait while a script plays, and the remote is told', () => {
   }
 })
 
+test('after a Stop, strokes wait for the owner\'s Start instead of being refused for good', () => {
+  const c = connected()
+  c.t.view.pc = 2
+  const id = grant(c, ['stroke'])
+  const stroke = (spm: number) => {
+    c.any.gate = new (c.any.gate.constructor)()
+    c.recv({ t: 'pcCmd', id, c: { k: 'stroke', spm, depth: 0.5 } })
+  }
+  stroke(90)
+  assert.equal(c.app.motion?.spm, 90)
+  // The owner presses Stop: playhound ends the control and holds plugins.
+  c.app.motion!.active = false
+  c.app.held = true
+  c.any.tick()
+  stroke(100)
+  assert.ok(c.sent.some(m => m.t === 'pcNo' && m.why === 'stopped'))
+  assert.equal(c.calls.filter(x => x === 'take').length, 1)
+  // They press Start: the next stroke takes the generator again.
+  c.app.held = false
+  stroke(110)
+  assert.equal(c.calls.filter(x => x === 'take').length, 2)
+  assert.equal(c.app.motion?.spm, 110)
+  assert.ok(!c.sent.some(m => m.t === 'pcNo' && m.why === 'owner'))
+})
+
+test('an older partner hears "took it back" for a Stop, the nearest it knows', () => {
+  const c = connected()
+  const id = grant(c, ['stroke'])
+  c.app.held = true
+  c.recv({ t: 'pcCmd', id, c: { k: 'stroke', spm: 90, depth: 0.5 } })
+  assert.ok(c.sent.some(m => m.t === 'pcNo' && m.why === 'owner'))
+  assert.ok(!c.sent.some(m => m.t === 'pcNo' && m.why === 'stopped'))
+})
+
+test('the owner picking another source by hand keeps the strokes theirs until the grant ends', () => {
+  const c = connected()
+  c.t.view.pc = 2
+  const id = grant(c, ['stroke'])
+  c.recv({ t: 'pcCmd', id, c: { k: 'stroke', spm: 90, depth: 0.5 } })
+  // Another source took over and is stroking.
+  c.app.motion!.active = false
+  c.app.phase = 0.3
+  c.any.tick()
+  c.app.phase = null
+  c.any.gate = new (c.any.gate.constructor)()
+  c.recv({ t: 'pcCmd', id, c: { k: 'stroke', spm: 100, depth: 0.5 } })
+  assert.ok(c.sent.some(m => m.t === 'pcNo' && m.why === 'owner'))
+  assert.equal(c.calls.filter(x => x === 'take').length, 1)
+})
+
 test('next: playhound\'s own Next first, the library order when it has nothing', async () => {
   const c = connected('host')
   const id = grant(c, ['playback'])
@@ -436,10 +490,10 @@ test('the hello says which version of control we speak', () => {
   c.recv({ t: 'hello', v: 1, role: 'guest', app: '0.1.1' })
   assert.equal(c.t.view.pc, 0)
   const hello = c.sent.find(m => m.t === 'hello')
-  assert.equal(hello && hello.t === 'hello' && hello.pc, 1)
+  assert.equal(hello && hello.t === 'hello' && hello.pc, 2)
   c.any.partner = null
   c.recv({ t: 'hello', v: 1, role: 'guest', app: '9.0.0', pc: 5, name: 'Sam' })
-  assert.equal(c.t.view.pc, 1)
+  assert.equal(c.t.view.pc, 2)
   assert.equal(c.t.view.partnerName, 'Sam')
 })
 

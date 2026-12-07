@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+Works with playhound 2.2.8 and newer; the fix matters from playhound 2.4.3 on.
+
+- Partner control: after the owner presses Stop, the partner's strokes wait for their Start instead of being refused for the rest of the session. From playhound 2.4.3 a Stop ends a plugin's hold on the stroke generator; ph2gether took that as the owner taking the strokes back by hand. The remote now says "They stopped the motion: strokes wait until they press Start", and a stroke after the owner's Start takes the generator again.
+- Owners picking another motion source by hand still keep it, as before, and panic is still told as panic.
+- A partner on 0.3.0 or older hears a Stop as "They took the strokes back by hand", the nearest it knows; everything else between the versions is unchanged.
+
 ## 0.3.0
 
 Plugin API 7. Needs playhound 2.2.8, on both sides.
