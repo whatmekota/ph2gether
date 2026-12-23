@@ -56,6 +56,8 @@ export function mountPanel(el: HTMLElement, t: Together, ctx: PluginContext): ()
   const live: { rtt?: HTMLElement, drift?: HTMLElement, chat?: HTMLElement, chatIn?: HTMLInputElement } = {}
   let codeDraft = ''
   let chatDraft = ''
+  /** The check card last drawn was the folded one (so the fold animates once, not on every redraw). */
+  let wasVerified = false
   const ctlUi = controlUi()
   let ctl: { update: (v: View) => void } | null = null
   t.panelsOpen++
@@ -177,6 +179,19 @@ export function mountPanel(el: HTMLElement, t: Together, ctx: PluginContext): ()
       return h('div', { class: 'p2g-card' }, h('div', { class: 'p2g-fine' }, 'Working out the check emojis…'))
     const names = v.emojis.map(e => EMOJI_NAMES[EMOJIS.indexOf(e)] ?? e).join(', ')
     const both = v.verifiedHere && v.verifiedThere
+    // Only once both sides confirmed does it fold to one row. Anything short of that keeps the full card, loud.
+    if (both === true) {
+      const settle = !wasVerified
+      wasVerified = true
+      return h('div', { class: `p2g-card p2g-verified${settle ? ' p2g-settle' : ''}`, title: 'You both saw the same emojis: nobody is in the middle.' },
+        h('div', { class: 'p2g-row' },
+          h('span', { class: 'p2g-label' }, 'Check'),
+          h('div', { 'class': 'p2g-emojis p2g-grow', 'role': 'img', 'aria-label': names, 'title': names }, ...v.emojis.map(e => h('span', {}, e))),
+          h('span', { 'class': 'p2g-badge', 'data-s': 'ok' }, 'Verified ✓'),
+        ),
+      )
+    }
+    wasVerified = false
     const badge = both
       ? h('span', { 'class': 'p2g-badge', 'data-s': 'ok' }, 'Verified')
       : v.verifiedHere

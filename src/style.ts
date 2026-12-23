@@ -48,6 +48,11 @@ export const CSS = `
 .p2g-title { font-weight: 600; overflow-wrap: anywhere; }
 .p2g-emojis { display: flex; justify-content: space-between; gap: 4px; padding: 4px 2px; font-size: 30px; line-height: 1.15; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; user-select: none; }
 .p2g-emojis span { flex: 1; text-align: center; }
+.p2g-verified { padding: 6px 10px; }
+.p2g-verified .p2g-emojis { justify-content: flex-start; gap: 2px; padding: 0; font-size: 16px; }
+.p2g-verified .p2g-emojis span { flex: none; }
+.p2g-settle { animation: p2g-settle var(--dur, 200ms) var(--ease-out, ease-out); }
+@keyframes p2g-settle { from { opacity: 0; transform: translateY(6px); } }
 .p2g-badge { padding: 1px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; white-space: nowrap; background: var(--bg-700); color: var(--text-muted); }
 .p2g-badge[data-s=ok] { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
 .p2g-badge[data-s=warn] { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
@@ -83,12 +88,14 @@ export const CSS = `
 .p2g-select { font-family: inherit; }
 .p2g-refused { color: var(--warn); min-height: 0; }
 .p2g-refused:empty { display: none; }
-.p2g-pill { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2147483000; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 32px); padding: 6px 6px 6px 12px; border-radius: 99px; font-size: 12.5px; color: var(--text); background: color-mix(in srgb, var(--warn) 16%, var(--bg-900, #111)); border: 1px solid color-mix(in srgb, var(--warn) 60%, transparent); box-shadow: 0 6px 24px rgb(0 0 0 / .35); }
+.p2g-pill { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); animation: p2g-pill-in var(--dur, 200ms) var(--ease-out, ease-out); z-index: 2147483000; display: flex; align-items: center; gap: 9px; max-width: calc(100vw - 32px); padding: 6px 6px 6px 12px; border-radius: 99px; font-size: 12.5px; color: var(--text); background: color-mix(in srgb, var(--warn) 16%, var(--bg-900, #111)); border: 1px solid color-mix(in srgb, var(--warn) 60%, transparent); box-shadow: 0 6px 24px rgb(0 0 0 / .35); }
+@keyframes p2g-pill-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+.p2g-pill [hidden] { display: none; }
 .p2g-pill[data-s=asked] { background: color-mix(in srgb, var(--accent) 16%, var(--bg-900, #111)); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
 .p2g-pill-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p2g-pill-text span { color: var(--text-muted); }
 .p2g-pill-btn { height: 26px; padding: 0 12px; border-radius: 99px; border: 0; font: inherit; font-weight: 650; cursor: pointer; background: var(--warn); color: #111; flex: none; }
 .p2g-pill[data-s=asked] .p2g-pill-btn { background: var(--accent); color: var(--accent-contrast); }
 .p2g-pill-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .p2g-live-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .p2g-live-dot, .p2g-pill, .p2g-settle { animation: none; } }
 `
