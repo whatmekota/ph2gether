@@ -24,3 +24,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<s
   }
   return el
 }
+
+/**
+ * playhound draws a slider's track filled up to --pct. Call this on input
+ * and after every value or range set from code.
+ */
+export function fillRange(el: HTMLInputElement) {
+  const min = Number(el.min) || 0
+  const max = el.max === '' ? 100 : Number(el.max)
+  const at = max > min ? ((Number(el.value) - min) / (max - min)) * 100 : 0
+  const pct = `${Math.max(0, Math.min(100, at)).toFixed(1)}%`
+  if (el.style.getPropertyValue('--pct') !== pct)
+    el.style.setProperty('--pct', pct)
+}

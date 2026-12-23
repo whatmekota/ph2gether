@@ -2,7 +2,7 @@ import type { Kid } from './dom'
 import type { Power } from './protocol'
 import type { Together, View } from './session'
 import { createThrottle, GENTLE, POWER_HINTS, POWER_NAMES, powersText } from './control'
-import { h } from './dom'
+import { fillRange, h } from './dom'
 import { POWERS } from './protocol'
 import { NO_TEXT } from './session'
 
@@ -156,6 +156,8 @@ export function buildControl(v: View, t: Together, ui: ControlUi, rebuild: () =>
   function slider(min: number, max: number, step: number, value: number, label: string) {
     const el = h('input', { 'type': 'range', 'class': 'p2g-range', min, max, step, 'aria-label': label }) as HTMLInputElement
     el.value = String(value)
+    fillRange(el)
+    el.addEventListener('input', () => fillRange(el))
     let held = false
     el.addEventListener('pointerdown', () => (held = true))
     el.addEventListener('pointerup', () => (held = false))
@@ -213,6 +215,8 @@ export function buildControl(v: View, t: Together, ui: ControlUi, rebuild: () =>
           s.el.value = String(Math.round(v.their.level * 100))
           shown.textContent = pct(v.their.level)
         }
+        // The limit may have moved under a held thumb too.
+        fillRange(s.el)
       })
     }
     if (powers.includes('playback')) {
@@ -267,8 +271,10 @@ export function buildControl(v: View, t: Together, ui: ControlUi, rebuild: () =>
         go.textContent = x?.stroking ? 'Stop strokes' : 'Start strokes'
         go.classList.toggle('p2g-primary', !x?.stroking)
         note.textContent = x?.script ? 'A script is playing at their end: strokes wait for it to stop.' : x ? `Their ceiling: ${x.maxSpm}/min` : ''
-        if (x && rate.el.max !== String(x.maxSpm || 150))
+        if (x && rate.el.max !== String(x.maxSpm || 150)) {
           rate.el.max = String(x.maxSpm || 150)
+          fillRange(rate.el)
+        }
       })
     }
     const refused = h('p', { 'class': 'p2g-fine p2g-refused', 'aria-live': 'polite' })
