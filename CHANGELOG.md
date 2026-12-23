@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2
+
+Works with playhound 2.2.8 and newer, as before. Nothing changed in pairing, the emoji check or what a partner may do.
+
+- **Sliders show a filled track** in partner control, like every slider in playhound.
+- **The check card folds away** to one row (the emojis, small, and "Verified ✓") once you both confirmed. Until then it stays as large as before.
+- **The "has control" pill** slides in, stays one element (the button no longer moves from under the pointer when the powers change) and keeps clear of a phone's status bar.
+- **A status on the rail button**: waiting, connected, not verified, your partner dropped out, or that your partner has (or asks for) control.
+
 ## 0.3.1
 
 Works with playhound 2.2.8 and newer; the fix matters from playhound 2.4.3 on.
